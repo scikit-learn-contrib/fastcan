@@ -111,6 +111,9 @@ pytorch = "*"      # for ty
 python-build = "*"
 pip = "*"
 
+[feature.nogil]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64", "linux-aarch64"]
+
 [feature.nogil.dependencies]
 python = "*"
 python-freethreading = "*"
