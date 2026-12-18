@@ -6,9 +6,10 @@ platforms = [
   "osx-64",
   "osx-arm64",
   "linux-aarch64",
-  { name = "linux-64-cuda", platform = "linux-64", cuda = "12.1" },
-  { name = "linux-aarch64-cuda", platform = "linux-aarch64", cuda = "12.1" },
-  { name = "win-64-cuda", platform = "win-64", cuda = "12.1" },
+  { name = "linux-64-cuda", subdir = "linux-64", cuda = "12.1" },
+  { name = "linux-aarch64-cuda", subdir = "linux-aarch64", cuda = "12.1" },
+  { name = "win-64-cuda", subdir = "win-64", cuda = "12.1" },
+  { name = "osx-arm64-mps", subdir = "osx-arm64", macos = "14.0" },
 ]
 
 [dependencies]
@@ -80,17 +81,19 @@ pytorch = ">=2.12.0"
 [feature.gpu]
 platforms = ["linux-64-cuda", "linux-aarch64-cuda", "win-64-cuda"]
 
-[feature.gpu.target.win-64-cuda.dependencies]
+[feature.gpu.dependencies]
 cupy = "*"
 pytorch-gpu = "*"
 
-[feature.gpu.target.linux-64-cuda.dependencies]
-cupy = "*"
-pytorch-gpu = "*"
+[feature.mps]
+platforms = ["osx-arm64-mps"]
 
-[feature.gpu.target.linux-aarch64-cuda.dependencies]
-cupy = "*"
-pytorch-gpu = "*"
+[feature.mps.pypi-dependencies]
+torch = { version = ">=2.16.0", index = "https://download.pytorch.org/whl/cpu" }
+fastcan = { path = ".", editable = true }
+
+[feature.mps.pypi-options]
+no-build-isolation = ["fastcan"]
 
 [feature.static.dependencies]
 # Static analysis tools
@@ -107,6 +110,9 @@ pytorch = "*"      # for ty
 [feature.rebuild.dependencies]
 python-build = "*"
 pip = "*"
+
+[feature.nogil]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64", "linux-aarch64"]
 
 [feature.nogil.dependencies]
 python = "*"
@@ -136,6 +142,9 @@ time-beam = "python -m timeit -n 5 -s 'import numpy as np; from fastcan import F
 mem-fastcan = '''python -c "import tracemalloc, numpy as np; from fastcan import FastCan; from fastcan.narx import make_poly_ids, make_poly_features; rng = np.random.default_rng(42); X = rng.random((1000, 10)); y = rng.random((1000, 2)); ids = make_poly_ids(10, degree=3); X_poly = make_poly_features(X, ids); tracemalloc.start(); FastCan(10, verbose=0).fit(X_poly, y); print(f'FastCan Peak: {tracemalloc.get_traced_memory()[1] / 10**6:.2f} MB'); tracemalloc.stop()"'''
 mem-lazy = '''python -c "import tracemalloc, numpy as np; from fastcan import LazyFastCan; from fastcan.narx import make_poly_ids, gen_poly_features; from functools import partial; rng = np.random.default_rng(42); X = rng.random((1000, 10)); y = rng.random((1000, 2)); ids = make_poly_ids(10, degree=3); gen = partial(gen_poly_features, ids=ids); tracemalloc.start(); LazyFastCan(10, feature_generator=gen).fit(X, y); print(f'LazyFastCan Peak: {tracemalloc.get_traced_memory()[1] / 10**6:.2f} MB'); tracemalloc.stop()"'''
 time-lazy = '''python -c "import time, numpy as np; from fastcan import LazyFastCan; from fastcan.narx import make_poly_ids, gen_poly_features; from functools import partial; rng = np.random.default_rng(42); X = rng.random((5000, 20)); y = rng.random((5000, 2)); ids = make_poly_ids(20, degree=3); [print(f'Batch size {bs}: {time.perf_counter() - t0:.4f}s') for bs in [1, 8, 16, 32] for gen in [partial(gen_poly_features, ids=ids, batch_size=bs)] for t0 in [time.perf_counter()] for _ in [LazyFastCan(20, feature_generator=gen).fit(X, y)]]"'''
+
+[feature.mps.tasks]
+time-lazy-mps = '''python -c "import time, torch, sklearn; from fastcan import LazyFastCan; from fastcan.narx import make_poly_ids, gen_poly_features; from functools import partial; dev = torch.device('mps'); torch.manual_seed(42); sklearn.set_config(array_api_dispatch=True); X = torch.rand((5000, 20), dtype=torch.float32, device=dev); y = torch.rand((5000, 2), dtype=torch.float32, device=dev); ids = make_poly_ids(20, degree=3); [print(f'Batch size {bs}: {el:.4f}s') for bs in [32, 64, 128, 256] for gen in [partial(gen_poly_features, ids=ids, batch_size=bs)] for _ in [torch.mps.synchronize()] for t0 in [time.perf_counter()] for _ in [(LazyFastCan(20, feature_generator=gen).fit(X, y), torch.mps.synchronize())] for el in [time.perf_counter() - t0]]"'''
 
 [feature.asv.tasks]
 asv-build = { cmd = "python -m asv machine --machine {{ MACHINE }} --yes && python -m asv run --show-stderr -v --machine {{ MACHINE }} {{ EXTRA_ARGS }}", cwd = "asv_benchmarks", args = [
@@ -182,6 +191,12 @@ LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib -L$CONDA_PREFIX/lib -lomp"
 
 [feature.build.target.osx-64.activation.env]
 MACOSX_DEPLOYMENT_TARGET = "10.15"
+CPPFLAGS = "-Xpreprocessor -fopenmp"
+CFLAGS = "-I$CONDA_PREFIX/include"
+LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib -L$CONDA_PREFIX/lib -lomp"
+
+[feature.mps.activation.env]
+SCIPY_ARRAY_API = "1"
 CPPFLAGS = "-Xpreprocessor -fopenmp"
 CFLAGS = "-I$CONDA_PREFIX/include"
 LDFLAGS = "-Wl,-rpath,$CONDA_PREFIX/lib -L$CONDA_PREFIX/lib -lomp"
@@ -261,9 +276,12 @@ array-api-strict = ">=2.5"
 [feature.low.target.osx-64.dependencies]
 # See: https://github.com/numpy/numpy/issues/29319
 cctools = ">=1030.6.3"
+# https://github.com/conda-forge/tapi-feedstock/issues/16
+tapi = { version = ">=1600.0.11.8", build = "*_4" }
 
 [feature.low.target.osx-arm64.dependencies]
 cctools = ">=1030.6.3"
+tapi = { version = ">=1600.0.11.8", build = "*_4" }
 
 [feature.low.target.linux-64.dependencies]
 libstdcxx-ng = ">=14.1.0"
@@ -280,3 +298,4 @@ nogil = { features = ["build", "nogil"], no-default-feature = true }
 wasm = { features = ["wasm"], no-default-feature = true }
 low = ["build", "low", "test", "array-api"]
 gpu = ["build", "gpu", "test", "array-api"]
+mps = { features = ["build", "mps"], no-default-feature = true }
