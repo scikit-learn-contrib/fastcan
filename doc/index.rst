@@ -1,25 +1,3 @@
-.. |tongji| image:: images/tongji-logo.jpg
-   :target: https://www.tongji.edu.cn/
-   :width: 70pt
-   :alt: Tongji
-
-.. |sheffield| image:: images/sheffield-logo.svg
-   :target: https://www.sheffield.ac.uk/
-   :width: 70pt
-   :alt: Sheffield
-
-.. |shmc| image:: images/shmc.png
-   :target: https://shmc.tongji.edu.cn/
-   :width: 70pt
-   :alt: SHMC
-
-.. |drg| image:: images/DRG-logo.png
-   :target: https://drg.ac.uk/
-   :width: 70pt
-   :alt: DRG
-
-.. centered:: |tongji| |sheffield| |shmc| |drg|
-
 .. include:: ../README.rst
 
 Architecture Diagram
