@@ -71,6 +71,9 @@ notebook = "*"
 matplotlib = "*"
 pyarrow = "*"
 
+[feature.debug.pypi-dependencies]
+neopyter = "*"
+
 [feature.test.dependencies]
 pytest = "*"
 pytest-cov = "*"
@@ -291,7 +294,7 @@ libstdcxx-ng = ">=14.1.0"
 
 [environments]
 default = ["build"]
-dev = ["build", "test", "rebuild", "jupyter", "asv", "array-api"]
+dev = ["build", "test", "rebuild", "jupyter", "asv", "array-api", "debug"]
 docs = ["build", "docs"]
 static = { features = ["static"], no-default-feature = true }
 nogil = { features = ["build", "nogil"], no-default-feature = true }

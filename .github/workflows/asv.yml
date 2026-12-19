@@ -126,7 +126,7 @@ jobs:
           commit_message: ${{ github.event.head_commit.message }}
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: asv_benchmarks/html
 

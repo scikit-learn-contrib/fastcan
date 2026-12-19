@@ -12,7 +12,7 @@ from scipy.linalg import orth
 from sklearn.base import BaseEstimator
 from sklearn.feature_selection._base import SelectorMixin
 from sklearn.utils import check_array, check_consistent_length
-from sklearn.utils._openmp_helpers import (  # ty: ignore[unresolved-import]
+from sklearn.utils._openmp_helpers import (  # ty: ignore[import-not-found]
     _openmp_effective_n_threads,
 )
 from sklearn.utils._param_validation import Interval

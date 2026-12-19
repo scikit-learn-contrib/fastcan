@@ -8,7 +8,7 @@ Refine fastcan selection results.
 from numbers import Integral
 
 import numpy as np
-from sklearn.utils._openmp_helpers import (  # ty: ignore[unresolved-import]
+from sklearn.utils._openmp_helpers import (  # ty: ignore[import-not-found]
     _openmp_effective_n_threads,
 )
 from sklearn.utils._param_validation import Interval, StrOptions, validate_params
