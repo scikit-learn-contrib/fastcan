@@ -502,7 +502,7 @@ def test_symbolic_hess(seed):
                     ff[i][j] = sp.symbols(f"u{i}_{j}")
                 else:
                     y_id = i - n_features
-                    ff[i][j] = sp.Function(f"y{y_id}_{j}")(*xx)  # ty: ignore[call-non-callable]
+                    ff[i][j] = sp.Function(f"y{y_id}_{j}")(*xx)  # ty: ignore[not-callable]
 
         yy = [None] * n_outputs
         for i in range(n_outputs):
