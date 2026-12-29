@@ -26,12 +26,7 @@ fastcan = { path = ".", editable = true }
 cython = ">=3.2.4"
 meson-python = ">=0.19.0"
 pkg-config = "*"
-
-[feature.build.target.osx-64.dependencies]
-compilers = "*" # OpenMP
-
-[feature.build.target.osx-arm64.dependencies]
-compilers = "*" # OpenMP
+compilers = "*"
 
 [feature.docs.dependencies]
 pydata-sphinx-theme = "*"
