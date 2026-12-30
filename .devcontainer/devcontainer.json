@@ -1,0 +1,26 @@
+{
+  "name": "fastcan",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python-envs.workspaceSearchPaths": [
+          "${containerWorkspaceFolder}/.pixi/envs/**"
+        ]
+      },
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "GitHub.copilot"
+      ]
+    }
+  },
+  "features": {},
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-pixi,target=${containerWorkspaceFolder}/.pixi,type=volume"
+  ],
+  "postCreateCommand": "sudo chown vscode .pixi && pixi install -e dev"
+}
